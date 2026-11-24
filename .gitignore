@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+data/audit.db
+.pytest_cache/
+.venv/
+.idea/workspace.xml
