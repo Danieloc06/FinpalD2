@@ -1,0 +1,20 @@
+{
+  "id": "deemed-disposal",
+  "title": "Taxation of ETFs in Ireland (Money Guide Ireland)",
+  "url": "https://www.moneyguideireland.com/taxation-of-etfs-in-ireland.html",
+  "retrieved": "2026-11-06",
+  "in_force": true,
+  "text": "In Ireland, deemed disposal requires investors to pay tax on gains in certain funds every eight years, even if they have not sold their investments.\n\nThe tax rate on these gains is currently 38% but is scheduled to reduce to 35% from January 2027. Because tax can fall due before an investment is sold, deemed disposal can interrupt the compounding of returns.\n\nAn ETF, or Exchange-Traded Fund, lets an investor hold a range of assets through a single investment, which provides diversification.",
+  "glossary": [
+    {
+      "term": "Deemed disposal",
+      "category": "Irish tax",
+      "definition": "A rule under which tax on gains in certain funds, including some ETFs, is due every eight years even if you have not sold the investment."
+    },
+    {
+      "term": "Exchange-traded fund (ETF)",
+      "category": "Investing",
+      "definition": "A fund that lets you hold a range of assets through a single investment, giving diversification."
+    }
+  ]
+}
