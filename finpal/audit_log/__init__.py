@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 
 class AuditLog:
-    def __init__(self):
+    def __init__(self, path=":memory:"):
         self._rows = []
 
     def record(self, request_id, event_type, user_id, question, sources=None, answer="",
