@@ -15,7 +15,7 @@ class Validator:
             return Verdict(False, "injection", "That request can't be processed.")
         return Verdict(True)
 
-    def check_output(self, draft):
+    def check_output(self, draft, passages):
         if not draft.source_ids: # to promote transparency in where information comes from
             return Verdict(False, "bad_output", "Answer cites no source.")
         return Verdict(True)

@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from config import Settings
+from .config import Settings
 from .audit_log import AuditLog
 from .ai_orchestrator import AIOrchestrator
 from .dictionary import Dictionary
