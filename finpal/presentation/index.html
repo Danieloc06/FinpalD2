@@ -1,13 +1,133 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>FINpal</title>
-<style>body{font-family:system-ui,sans-serif;max-width:480px;margin:2rem auto;padding:0 1rem}.card{background:#f2f2f2;border-radius:8px;padding:8px 12px;margin:8px 0}.small{font-size:12px;color:#555}</style></head>
-<body><h1>FINpal AI</h1><p class="small">Investment principles and Irish tax, made simple.</p>
-<div id="log"></div>
-<form id="f"><input id="q" maxlength="500" placeholder="What would you like to know?" style="width:75%"><button>Send</button></form>
-<p class="small">FINpal is AI and can make mistakes. This is not investment advice.</p>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FINpal</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 520px; margin: 1.5rem auto; padding: 0 1rem 4.5rem; }
+  nav { position: fixed; bottom: 0; left: 25%; right: 25%; display: flex; background: #444; }
+  nav button { flex: 1; padding: 14px; border: 0; background: #ddd; color: #000; font-size: 15px; cursor: pointer; }
+  nav button.on { background: #444; color: #fff; font-weight: 600; }
+  .card { background: #f2f2f2; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+  .small { font-size: 12px; color: #555; }
+  .hidden { display: none; }
+  input[type=text] { padding: 8px; width: 70%; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FINpal</h1>
+  <label class="small">User <select id="user"></select></label>
+</header>
+
+<section id="chat">
+  <p class="small">Investment principles and Irish tax, made simple.</p>
+  <div id="log"></div>
+  <form id="chat-form">
+    <input type="text" id="q" maxlength="500" placeholder="What would you like to know?" aria-label="Question">
+    <button>Send</button>
+  </form>
+  <p class="small">FINpal is AI and can make mistakes. This is not investment advice.</p>
+</section>
+
+<section id="dict" class="hidden">
+  <p class="small">Financial concepts, from approved sources.</p>
+  <input type="text" id="dq" placeholder="Search financial terms" aria-label="Search the dictionary">
+  <div id="entries"></div>
+</section>
+<nav>
+  <button id="tab-chat" class="on">FINpal AI</button>
+  <button id="tab-dict">Dictionary</button>
+</nav>
 <script>
-const log=document.getElementById('log');
-function add(who,text,sources){const c=document.createElement('div');c.className='card';c.textContent=who+': '+text;
- (sources||[]).forEach(s=>{const a=document.createElement('a');a.href=s.url;a.textContent=' ['+s.n+'] '+s.title+' (retrieved '+s.retrieved+')';a.target='_blank';c.append(document.createElement('br'),a)});log.append(c)}
-document.getElementById('f').onsubmit=async e=>{e.preventDefault();const q=document.getElementById('q').value;if(!q.trim())return;add('You',q);
- const r=await (await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:'u1',question:q})})).json();add('FINpal AI',r.message,r.sources)};
-</script></body></html>
+  const $ = id => document.getElementById(id);
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;   // textContent keeps user and API text from being run as HTML
+    return e;
+  }
+
+  function sourceLink(label, url) {
+    const a = el('a', '', label);
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    return a;
+  }
+
+  // ----- users (the 4 predefined demo users come from /api/users) -----
+  async function loadUsers() {
+    try {
+      const users = await (await fetch('/api/users')).json();
+      users.forEach(u => { const o = el('option', '', u.name); o.value = u.user_id; $('user').append(o); });
+    } catch (err) { console.error(err); }
+  }
+
+  // ----- chat -----
+  function addMessage(who, text, sources, note) {
+    const card = el('div', 'card');
+    card.append(el('div', 'small', who), el('div', '', text));
+    (sources || []).forEach(s => {
+      card.append(el('br'), sourceLink(`[${s.n}] ${s.title} (retrieved ${s.retrieved})`, s.url));
+    });
+    if (note) card.append(el('div', 'small', note));
+    $('log').append(card);
+  }
+
+  $('chat-form').onsubmit = async e => {
+    e.preventDefault();
+    const q = $('q').value;
+    if (!q.trim()) return;
+    addMessage('You', q);
+    $('q').value = '';
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: $('user').value, question: q })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const r = await res.json();
+      addMessage('FINpal AI', r.message, r.sources, r.status === 'answered' ? 'AI-generated. ' + r.disclaimer : '');
+    } catch (err) {
+      addMessage('FINpal AI', 'FINpal AI is temporarily unavailable.');
+      console.error(err);
+    }
+  };
+
+  // ----- dictionary -----
+  async function loadDictionary() {
+    try {
+      const data = await (await fetch('/api/dictionary?q=' + encodeURIComponent($('dq').value))).json();
+      const box = $('entries');
+      box.replaceChildren();
+      if (!data.entries.length) { box.append(el('p', 'small', 'No matching terms.')); return; }
+      data.entries.forEach(t => {
+        const card = el('div', 'card');
+        card.append(el('strong', '', t.term), el('div', 'small', t.category), el('p', '', t.definition));
+        if (t.source_url) card.append(sourceLink('Source: ' + t.source_name, t.source_url));
+        box.append(card);
+      });
+    } catch (err) {
+      $('entries').replaceChildren(el('p', 'small', 'The Dictionary could not be loaded.'));
+      console.error(err);
+    }
+  }
+  $('dq').oninput = loadDictionary;
+
+  // ----- tabs -----
+  function showTab(name) {
+    $('chat').classList.toggle('hidden', name !== 'chat');
+    $('dict').classList.toggle('hidden', name !== 'dict');
+    $('tab-chat').classList.toggle('on', name === 'chat');
+    $('tab-dict').classList.toggle('on', name === 'dict');
+    if (name === 'dict') loadDictionary();
+  }
+  $('tab-chat').onclick = () => showTab('chat');
+  $('tab-dict').onclick = () => showTab('dict');
+
+  loadUsers();
+</script>
+</body>
+</html>
