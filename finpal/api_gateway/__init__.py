@@ -27,4 +27,8 @@ def create_app(system=None):
         e = s.dictionary.lookup(term)
         return (jsonify(found=True, entry=e), 200) if e else (jsonify(found=False, message="Term not found."), 404)
 
+    @app.get("/api/users")
+    def users():
+        return jsonify(s.users.list_public())
+
     return app
